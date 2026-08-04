@@ -1,0 +1,76 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  creationTimestamp: null
+  labels:
+    app: ib-trading
+    purpose: strategy
+  name: es-buildalpha
+  namespace: ib-trading
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ib-trading
+      purpose: strategy
+      strategy: es-buildalpha
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      creationTimestamp: null
+      labels:
+        app: ib-trading
+        purpose: strategy
+        strategy: es-buildalpha
+    spec:
+      containers:
+      - env:
+        - name: GATEWAY
+          value: ib-gw-paper
+        - name: STRATEGY
+          value: es_buildalpha
+        - name: BAR_SIZE
+          value: "1 day"
+        - name: HISTORY_DURATION
+          value: "2 Y"
+        - name: WHAT_TO_SHOW
+          value: TRADES
+        - name: USE_RTH
+          value: "1"
+        image: eu.gcr.io/PROJECT_ID/gke/strategy-api:latest
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: http
+          initialDelaySeconds: 60
+          periodSeconds: 60
+          timeoutSeconds: 5
+        name: es-buildalpha
+        ports:
+        - containerPort: 8000
+          name: http
+      restartPolicy: Always
+---
+apiVersion: v1
+kind: Service
+metadata:
+  creationTimestamp: null
+  labels:
+    app: ib-trading
+    purpose: strategy
+    strategy: es-buildalpha
+  name: es-buildalpha
+  namespace: ib-trading
+spec:
+  ports:
+  - name: http
+    port: 8080
+    protocol: TCP
+    targetPort: 8000
+  selector:
+    app: ib-trading
+    purpose: strategy
+    strategy: es-buildalpha
+  sessionAffinity: None
+  type: ClusterIP

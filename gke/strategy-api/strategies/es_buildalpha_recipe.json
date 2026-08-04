@@ -1,0 +1,83 @@
+{
+  "title": "ES Build Alpha — production-minded recipe",
+  "symbol": {
+    "primary": "ES",
+    "also_validate_on": ["NQ", "RTY", "YM"],
+    "notes": "Build on ES alone first. Survivors must also look acceptable on related equity index futures (not necessarily profitable on all)."
+  },
+  "data": {
+    "bar_size_candidates": ["60 min", "Daily"],
+    "recommended_start": "Daily for first portfolio sleeve; 60-min for a second uncorrelated sleeve",
+    "history": "Use full available history; keep last 20–30% untouched as out-of-sample",
+    "costs": {
+      "commission_per_side": "at least $2–$4 / ES round-turn equivalent in BA settings",
+      "slippage": "1–2 ticks ES ($12.50–$25) per side; stress at 3–4 ticks"
+    },
+    "session": {
+      "rth_only_daily": true,
+      "intraday_windows_et": ["09:35–11:30", "14:00–15:55"],
+      "force_eod_exit_for_intraday": true
+    }
+  },
+  "search_setup": {
+    "direction": "Long and Short",
+    "fitness_primary": "Profit / Drawdown",
+    "fitness_secondary_runs": ["Sharpe Ratio", "Average Trade", "SQN"],
+    "min_trades_in_sample": 120,
+    "min_trades_out_of_sample": 40,
+    "oos_percent": 30,
+    "entry_signal_families": [
+      "Price action / candlesticks (keep count modest)",
+      "Volatility / ATR / efficiency / Hurst",
+      "Short-lookback oscillators (RSI 2–5, Stoch)",
+      "Moving averages / DMI for regime filters",
+      "VIX / VIX term structure as secondary data",
+      "Seasonality / day-of-week (use sparingly)",
+      "Intermarket: NQ, TLT/ZN, breadth if available"
+    ],
+    "exit_criteria": [
+      "ATR-based stop and target (prefer over fixed $)",
+      "Max holding bars / time stop",
+      "Signal-based exits from same family as entries",
+      "Trailing stop only if noise/delay tests still pass"
+    ],
+    "complexity_budget": {
+      "max_entry_conditions": 3,
+      "max_filters": 2,
+      "avoid": "ultra-specific thresholds (e.g. RSI > 66.19) unless they sit on a wide plateau"
+    }
+  },
+  "auto_filters_before_review": {
+    "profit_factor_is": ">= 1.25",
+    "profit_factor_oos": ">= 1.10",
+    "max_drawdown_pct_of_net_profit": "drawdown not larger than ~40–50% of net profit",
+    "avg_trade_after_costs": "> 0",
+    "vs_random": "pass",
+    "noise_test": "pass / equity cluster stays tight",
+    "monte_carlo_dd": "95th percentile DD still tradeable for your account"
+  },
+  "robustness_gate": [
+    "In-sample vs out-of-sample both acceptable (not only IS)",
+    "Vs Random — edge above random-entry distribution",
+    "Noise test — 1,000 noise paths do not explode variance",
+    "Monte Carlo reshuffle — lucky-trade dependence is low",
+    "Delayed entry/exit — still works with 1-bar delay",
+    "Parameter stability — +/- 10–25% lookbacks still OK",
+    "Across markets — related equity indices not catastrophic",
+    "Seasonality breakdown — no single month owns the edge",
+    "Liquidity / slippage stress — still positive at 2x assumed costs"
+  ],
+  "portfolio": {
+    "goal": "2–4 weakly correlated ES/NQ sleeves (e.g. daily MR + intraday breakout + VIX-regime trend)",
+    "correlation_target": "daily marked-to-market corr ideally < 0.5 between sleeves",
+    "sizing": "Start with Build Alpha Portfolio Suggest, then verify with mean-variance / equal risk"
+  },
+  "export_and_deploy": {
+    "code_target": "Python or Interactive Brokers",
+    "paste_into": "gke/strategy-api/strategies/buildalpha_signal.py :: evaluate_buildalpha_rules",
+    "service": "es-buildalpha",
+    "allocator_cron": "allocator-es-buildalpha-paper",
+    "paper_trade_minimum": "Enough live bars to observe 30+ signals or 1–2 months, whichever is longer",
+    "kill_switch": "Halt if live PF < 0.9 over first 40 trades or DD exceeds BA Monte Carlo 95%"
+  }
+}

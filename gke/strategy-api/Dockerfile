@@ -13,5 +13,6 @@ RUN apk del build-base gcc musl-dev
 COPY ./ibapi/* ./ibapi/
 COPY strategy.py ./
 COPY ./strategies/*.py ./strategies/
+COPY ./strategies/*.json ./strategies/
 
 CMD [ "gunicorn", "strategy:api", "--bind", "0.0.0.0:8000", "--timeout", "60" ]
